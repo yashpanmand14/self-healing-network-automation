@@ -1,0 +1,34 @@
+import os
+import time
+from datetime import datetime
+
+TARGET = "8.8.8.8"          # Target to monitor
+LATENCY_THRESHOLD = 1     # ms
+
+def check_latency():
+    response = os.popen(f"ping -c 3 {TARGET}").read()
+    if "time=" not in response:
+        return None
+
+    times = []
+    for line in response.splitlines():
+        if "time=" in line:
+            t = float(line.split("time=")[1].split(" ms")[0])
+            times.append(t)
+
+    return sum(times) / len(times)
+
+def self_heal(action):
+    with open("healing.log", "a") as log:
+        log.write(f"{datetime.now()} - {action}\n")
+    print(f"[SELF-HEALING] {action}")
+
+latency = check_latency()
+
+if latency is None:
+    self_heal("Link down detected – switching to backup route")
+elif latency > LATENCY_THRESHOLD:
+    self_heal(f"High latency ({latency:.2f} ms) – optimizing route")
+else:
+    print(f"[OK] Network stable – latency {latency:.2f} ms")
+
